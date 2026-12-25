@@ -134,6 +134,14 @@ def main() -> int:
           "VStack(alignment: .leading, spacing: size > 72 ? 14 : 8) {",
           "left-aligned header")
 
+    # 9. Opacity-scaled control colors (applyOpacity recomputes them white).
+    for var, alpha in [("_cIdle", "0.55"), ("_cOn", "0.90"), ("_cLine", "1.0"), ("_cRingFill", "0.25"), ("_cText", "1.0")]:
+        old = {"_cIdle": "0.14", "_cOn": "0.45", "_cLine": "0.38", "_cRingFill": "0.06", "_cText": "0.6"}[var]
+        patch(src / "DmGamepad.m",
+              f"{var} = [UIColor colorWithWhite:1 alpha:{old} * op];",
+              f"{var} = [UIColor colorWithRed:{r:.3f} green:{g:.3f} blue:{b:.3f} alpha:{alpha} * op];",
+              f"control {var}")
+
     print("theme: done")
     return 0
 
