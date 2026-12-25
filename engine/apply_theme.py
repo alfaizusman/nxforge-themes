@@ -41,6 +41,7 @@ def main() -> int:
     ap.add_argument("--nxnative", required=True, help="path to checked-out NXNative")
     ap.add_argument("--color", required=True, help="hex accent color, e.g. #2563EB")
     ap.add_argument("--background", help="background image file to bundle")
+    ap.add_argument("--logo", help="transparent logo PNG file to bundle")
     ap.add_argument("--style", default="pill",
                     choices=["pill", "angled", "plaque", "brush", "outline"])
     args = ap.parse_args()
@@ -104,6 +105,24 @@ def main() -> int:
           "k_ringFill = [UIColor colorWithWhite:1 alpha:0.06]; k_text = [UIColor colorWithWhite:1 alpha:0.6];",
           f"k_ringFill = {ui % '0.18'}; k_text = {ui % '0.95'};",
           "touch ring/text colors")
+
+    # 6. Game logo (transparent PNG) in the header, Huzaifa-style.
+    if args.logo and Path(args.logo).is_file():
+        shutil.copyfile(args.logo, src / "theme-logo.png")
+        patch(launcher,
+              "GameIcon(art: appIcon().map { Image(uiImage: $0) }, side: size)",
+              "if let logo = UIImage(contentsOfFile: Bundle.main.path(forResource: \"theme-logo\", ofType: \"png\") ?? \"\") {\n"
+              "                Image(uiImage: logo).resizable().scaledToFit().frame(maxWidth: 320, maxHeight: 110)\n"
+              "            } else {\n"
+              "                GameIcon(art: appIcon().map { Image(uiImage: $0) }, side: size)\n"
+              "            }",
+              "game logo")
+
+    # 7. Layout: translucent setting boxes so the art shows through.
+    patch(rows,
+          "static let box = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.18, alpha: 1) : .white })",
+          "static let box = Color.black.opacity(0.55)",
+          "translucent boxes")
 
     print("theme: done")
     return 0
