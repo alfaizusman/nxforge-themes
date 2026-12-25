@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Apply an NXForge theme to a checked-out NXNative tree (runner only).
+
+Usage:
+  apply_theme.py --nxnative <path> --color '#2563EB' \
+      [--background <image file>] [--style pill|angled|plaque|brush|outline]
+
+Patches are small, anchored text replacements. Every patch is optional:
+if an anchor is missing (upstream changed), that piece is skipped with a
+warning and the build continues with the normal look.
+"""
+import argparse
+import re
+import shutil
+import sys
+from pathlib import Path
+
+
+def hex_to_rgb(value: str):
+    value = value.strip().lstrip("#")
+    if not re.fullmatch(r"[0-9a-fA-F]{6}", value):
+        raise SystemExit(f"theme_color must be a hex color like #2563EB, got: {value!r}")
+    return tuple(int(value[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def patch(path: Path, old: str, new: str, label: str) -> bool:
+    if not path.is_file():
+        print(f"::warning::theme: {path} not found, skipping {label}")
+        return False
+    text = path.read_text()
+    if old not in text:
+        print(f"::warning::theme: anchor for {label} not found in {path.name}, skipping")
+        return False
+    path.write_text(text.replace(old, new, 1))
+    print(f"theme: applied {label}")
+    return True
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--nxnative", required=True, help="path to checked-out NXNative")
+    ap.add_argument("--color", required=True, help="hex accent color, e.g. #2563EB")
+    ap.add_argument("--background", help="background image file to bundle")
+    ap.add_argument("--style", default="pill",
+                    choices=["pill", "angled", "plaque", "brush", "outline"])
+    args = ap.parse_args()
+
+    r, g, b = hex_to_rgb(args.color)
+    accent = f"Color(red: {r:.3f}, green: {g:.3f}, blue: {b:.3f})"
+    src = Path(args.nxnative) / "dm/ios/Sources"
+    launcher = src / "Launcher.swift"
+    rows = src / "LauncherRow.swift"
+
+    # 1. Accent color everywhere SwiftUI uses .accentColor / tint in launcher.
+    patch(launcher, ".preferredColorScheme(.dark)",
+          f".preferredColorScheme(.dark)\n        .tint({accent})", "launcher tint")
+
+    # 2. Background image behind the launcher (bundled as dm/theme-bg.jpg,
+    #    copied into the app by the workflow step that calls this script).
+    if args.background:
+        bg = Path(args.background)
+        if bg.is_file():
+            dest_dir = Path(args.nxnative) / "dm/ios"
+            shutil.copyfile(bg, dest_dir / "theme-bg.jpg")
+            patch(
+                launcher,
+                ".background(Surface.ground.ignoresSafeArea())",
+                ".background(ZStack { Surface.ground; "
+                "if let ui = UIImage(contentsOfFile: Bundle.main.path(forResource: \"theme-bg\", ofType: \"jpg\") ?? \"\") "
+                "{ Image(uiImage: ui).resizable().scaledToFill().opacity(0.55) } "
+                "Color.black.opacity(0.35) }.ignoresSafeArea())",
+                "launcher background image",
+            )
+        else:
+            print(f"::warning::theme: background {bg} not found, skipping")
+
+    # 3. Play button style preset (shape only; color comes from tint).
+    radius = {"pill": 999, "angled": 4, "plaque": 10, "brush": 2, "outline": 12}[args.style]
+    patch(launcher, "if #available(iOS 26.0, *) { button.buttonStyle(.glassProminent) } else { button.buttonStyle(.borderedProminent) }",
+          f"button.buttonStyle(.borderedProminent).clipShape(RoundedRectangle(cornerRadius: {radius}))",
+          f"play button style ({args.style})")
+
+    # 4. Inner settings rows: accent the selected/changed markers.
+    patch(rows, "enum Surface {",
+          f"enum Surface {{\n    static let themeAccent = {accent}",
+          "settings accent color")
+
+    print("theme: done")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
