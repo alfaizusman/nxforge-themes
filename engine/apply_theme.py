@@ -124,6 +124,16 @@ def main() -> int:
           "static let box = Color.black.opacity(0.55)",
           "translucent boxes")
 
+    # 8. List layout: no cards, rows sit directly on the art.
+    patch(rows,
+          ".background(Surface.box, in: RoundedRectangle(cornerRadius: 14, style: .continuous))",
+          ".background(Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 4, style: .continuous))",
+          "list layout boxes")
+    patch(launcher,
+          "VStack(spacing: size > 72 ? 14 : 8) {",
+          "VStack(alignment: .leading, spacing: size > 72 ? 14 : 8) {",
+          "left-aligned header")
+
     print("theme: done")
     return 0
 
