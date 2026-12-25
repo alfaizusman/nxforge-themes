@@ -142,10 +142,10 @@ def main() -> int:
               f"{var} = [UIColor colorWithRed:{r:.3f} green:{g:.3f} blue:{b:.3f} alpha:{alpha} * op];",
               f"control {var}")
 
-        patch(launcher,
-              "Text((info(\"CFBundleDisplayName\") as? String) ?? \"Game\")",
-              "Text(UIImage(contentsOfFile: Bundle.main.path(forResource: \"theme-logo\", ofType: \"png\") ?? \"\") == nil ? ((info(\"CFBundleDisplayName\") as? String) ?? \"Game\") : \"\")",
-              "hide name when logo present")
+    patch(launcher,
+          "Text((info(\"CFBundleDisplayName\") as? String) ?? \"Game\")",
+          "Text(UIImage(contentsOfFile: Bundle.main.path(forResource: \"theme-logo\", ofType: \"png\") ?? \"\") == nil ? ((info(\"CFBundleDisplayName\") as? String) ?? \"Game\") : \"\")",
+          "hide name when logo present")
 
     print("theme: done")
     return 0
