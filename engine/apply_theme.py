@@ -81,8 +81,12 @@ def main() -> int:
 
     # 3. Play button style preset (shape only; color comes from tint).
     radius = {"pill": 999, "angled": 4, "plaque": 10, "brush": 2, "outline": 12}[args.style]
+    if args.style == "outline":
+        style_code = f"button.buttonStyle(.plain).padding(.vertical, 14).background(RoundedRectangle(cornerRadius: {radius}).stroke({accent}, lineWidth: 2)).foregroundStyle({accent})"
+    else:
+        style_code = f"button.buttonStyle(.plain).padding(.vertical, 14).background(RoundedRectangle(cornerRadius: {radius}).fill({accent})).foregroundStyle(.white)"
     patch(launcher, "if #available(iOS 26.0, *) { button.buttonStyle(.glassProminent) } else { button.buttonStyle(.borderedProminent) }",
-          f"button.buttonStyle(.borderedProminent).clipShape(RoundedRectangle(cornerRadius: {radius}))",
+          style_code,
           f"play button style ({args.style})")
 
     # 4. Inner settings rows: accent the selected/changed markers.
@@ -94,7 +98,7 @@ def main() -> int:
     ui = f"[UIColor colorWithRed:{r:.3f} green:{g:.3f} blue:{b:.3f} alpha:%s]"
     patch(src / "DmGamepad.m",
           "k_idle = [UIColor colorWithWhite:1 alpha:0.14]; k_on = [UIColor colorWithWhite:1 alpha:0.45]; k_line = [UIColor colorWithWhite:1 alpha:0.38];",
-          f"k_idle = {ui % '0.35'}; k_on = {ui % '0.75'}; k_line = {ui % '0.90'};",
+          f"k_idle = {ui % '0.55'}; k_on = {ui % '1.0'}; k_line = {ui % '0.90'};",
           "touch control colors")
     patch(src / "DmGamepad.m",
           "k_ringFill = [UIColor colorWithWhite:1 alpha:0.06]; k_text = [UIColor colorWithWhite:1 alpha:0.6];",
