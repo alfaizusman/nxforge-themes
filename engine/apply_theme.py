@@ -65,10 +65,15 @@ def main() -> int:
             patch(
                 launcher,
                 ".background(Surface.ground.ignoresSafeArea())",
-                ".background(ZStack { Surface.ground; "
-                "if let ui = UIImage(contentsOfFile: Bundle.main.path(forResource: \"theme-bg\", ofType: \"jpg\") ?? \"\") "
-                "{ Image(uiImage: ui).resizable().scaledToFill().opacity(0.55) } "
-                "Color.black.opacity(0.35) }.ignoresSafeArea())",
+                ".background(\n"
+                "            ZStack {\n"
+                "                Surface.ground\n"
+                "                if let ui = UIImage(contentsOfFile: Bundle.main.path(forResource: \"theme-bg\", ofType: \"jpg\") ?? \"\") {\n"
+                "                    Image(uiImage: ui).resizable().scaledToFill().opacity(0.55)\n"
+                "                }\n"
+                "                Color.black.opacity(0.35)\n"
+                "            }.ignoresSafeArea()\n"
+                "        )",
                 "launcher background image",
             )
         else:
