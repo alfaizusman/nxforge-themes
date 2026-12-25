@@ -60,7 +60,7 @@ def main() -> int:
     if args.background:
         bg = Path(args.background)
         if bg.is_file():
-            dest_dir = Path(args.nxnative) / "dm/ios"
+            dest_dir = src  # Sources/ is bundled as resources by xcodegen
             shutil.copyfile(bg, dest_dir / "theme-bg.jpg")
             patch(
                 launcher,
@@ -94,11 +94,11 @@ def main() -> int:
     ui = f"[UIColor colorWithRed:{r:.3f} green:{g:.3f} blue:{b:.3f} alpha:%s]"
     patch(src / "DmGamepad.m",
           "k_idle = [UIColor colorWithWhite:1 alpha:0.14]; k_on = [UIColor colorWithWhite:1 alpha:0.45]; k_line = [UIColor colorWithWhite:1 alpha:0.38];",
-          f"k_idle = {ui % '0.20'}; k_on = {ui % '0.55'}; k_line = {ui % '0.65'};",
+          f"k_idle = {ui % '0.35'}; k_on = {ui % '0.75'}; k_line = {ui % '0.90'};",
           "touch control colors")
     patch(src / "DmGamepad.m",
           "k_ringFill = [UIColor colorWithWhite:1 alpha:0.06]; k_text = [UIColor colorWithWhite:1 alpha:0.6];",
-          f"k_ringFill = {ui % '0.10'}; k_text = {ui % '0.95'};",
+          f"k_ringFill = {ui % '0.18'}; k_text = {ui % '0.95'};",
           "touch ring/text colors")
 
     print("theme: done")
